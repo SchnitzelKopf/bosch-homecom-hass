@@ -232,13 +232,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Create a new Device for each coorodinator to represent each module
     for c in coordinators:
+        fw = c.data.firmware
+        # firmware may be a list, dict, or string depending on device type.
+        # HA requires sw_version to be a string (enforced from 2026.12.0).
+        if isinstance(fw, list):
+            sw_version = fw[0].get("value") if fw else None
+        elif isinstance(fw, dict):
+            sw_version = fw.get("value")
+        elif isinstance(fw, str):
+            sw_version = fw
+        else:
+            sw_version = str(fw) if fw else None
+
         device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={(DOMAIN, c.device["deviceId"])},
             name=c.device["deviceId"],
             manufacturer="Bosch",
             model=MODEL.get(c.device["deviceType"], c.device["deviceType"]),
-            sw_version=c.data.firmware,
+            sw_version=sw_version,
         )
 
     entry.runtime_data = coordinators
